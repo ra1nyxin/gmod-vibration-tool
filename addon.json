@@ -1,0 +1,6 @@
+{
+  "title": "Vibration Tool",
+  "type": "tool",
+  "tags": ["fun", "build"],
+  "ignore": [".git/*", ".gitignore", "README.md", "icon.jpg"]
+}
