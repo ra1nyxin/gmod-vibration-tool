@@ -42,7 +42,7 @@ function VibrationTool.Apply(ent, data)
         for i = 0, ent:GetPhysicsObjectCount() - 1 do
             local phys = ent:GetPhysicsObjectNum(i)
             if IsValid(phys) then
-                state.anchors[i] = phys:GetPos()
+                state.anchors[i] = { pos = phys:GetPos(), ang = phys:GetAngles() }
                 phys:EnableMotion(true)
                 phys:Wake()
             end
@@ -87,34 +87,53 @@ hook.Add("Think", "VibrationToolPhysics", function()
             local count = ent:GetPhysicsObjectCount()
             local hasPhysics = count > 0 and IsValid(ent:GetPhysicsObjectNum(0))
             if s.fixed and hasPhysics then
+                local phase = now * s.frequency * math.pi * 2
+                local amplitude = math.min(s.strength / 250, 2)
+                local angular = math.min(s.rotation / 60, 5)
                 for i = 0, count - 1 do
                     local phys = ent:GetPhysicsObjectNum(i)
                     local anchor = state.anchors[i]
                     if anchor and IsValid(phys) and phys:IsMotionEnabled() then
-                        local correction = (anchor - phys:GetPos()) * 225 - phys:GetVelocity() * 30
-                        if phys:IsGravityEnabled() then correction = correction - physenv.GetGravity() end
-                        phys:ApplyForceCenter(correction * phys:GetMass())
-                    end
-                end
-            end
-            if now >= state.nextTick then
-            local interval = math.max(1 / s.frequency, engine.TickInterval())
-            state.nextTick = now + interval
-            local direction = Vector(math.Rand(-1, 1), math.Rand(-1, 1), math.Rand(-1, 1) * s.vertical)
-            if hasPhysics then
-                for i = 0, count - 1 do
-                    local phys = ent:GetPhysicsObjectNum(i)
-                    if IsValid(phys) and phys:IsMotionEnabled() then
+                        local offset = Vector(math.sin(phase), math.sin(phase * 0.73), math.sin(phase * 0.91) * math.min(s.vertical, 1)) * amplitude
+                        local angles = Angle(
+                            anchor.ang.p + math.sin(phase * 0.81) * angular,
+                            anchor.ang.y + math.sin(phase * 0.67) * angular,
+                            anchor.ang.r + math.sin(phase * 0.93) * angular
+                        )
                         phys:Wake()
-                        phys:ApplyForceCenter(direction * (phys:GetMass() * s.strength * interval))
-                        phys:AddAngleVelocity(VectorRand() * (s.rotation * interval))
+                        phys:ComputeShadowControl({
+                            secondstoarrive = 0.1,
+                            pos = anchor.pos + offset,
+                            angle = angles,
+                            maxangular = 60,
+                            maxangulardamp = 1000,
+                            maxspeed = 50,
+                            maxspeeddamp = 1000,
+                            dampfactor = 0.8,
+                            teleportdistance = 0,
+                            deltatime = engine.TickInterval()
+                        })
                     end
                 end
-            elseif ent:IsNextBot() and ent.loco then
-                ent.loco:SetVelocity(ent.loco:GetVelocity() + direction * (s.strength * interval))
-            elseif ent:IsNPC() then
-                ent:SetVelocity(direction * (s.strength * interval))
             end
+            if not (s.fixed and hasPhysics) and now >= state.nextTick then
+                local interval = math.max(1 / s.frequency, engine.TickInterval())
+                state.nextTick = now + interval
+                local direction = Vector(math.Rand(-1, 1), math.Rand(-1, 1), math.Rand(-1, 1) * s.vertical)
+                if hasPhysics then
+                    for i = 0, count - 1 do
+                        local phys = ent:GetPhysicsObjectNum(i)
+                        if IsValid(phys) and phys:IsMotionEnabled() then
+                            phys:Wake()
+                            phys:ApplyForceCenter(direction * (phys:GetMass() * s.strength * interval))
+                            phys:AddAngleVelocity(VectorRand() * (s.rotation * interval))
+                        end
+                    end
+                elseif ent:IsNextBot() and ent.loco then
+                    ent.loco:SetVelocity(ent.loco:GetVelocity() + direction * (s.strength * interval))
+                elseif ent:IsNPC() then
+                    ent:SetVelocity(direction * (s.strength * interval))
+                end
             end
         end
     end
