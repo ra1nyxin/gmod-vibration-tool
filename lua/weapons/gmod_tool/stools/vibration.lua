@@ -6,6 +6,7 @@ TOOL.ClientConVar["strength"] = "250"
 TOOL.ClientConVar["frequency"] = "12"
 TOOL.ClientConVar["rotation"] = "60"
 TOOL.ClientConVar["vertical"] = "0.5"
+TOOL.ClientConVar["fixed"] = "0"
 TOOL.Information = { { name = "left" }, { name = "right" } }
 
 if CLIENT then
@@ -32,7 +33,8 @@ function TOOL:LeftClick(trace)
         strength = self:GetClientNumber("strength"),
         frequency = self:GetClientNumber("frequency"),
         rotation = self:GetClientNumber("rotation"),
-        vertical = self:GetClientNumber("vertical")
+        vertical = self:GetClientNumber("vertical"),
+        fixed = self:GetClientNumber("fixed") == 1
     }
     local previous = VibrationTool.GetSettings(ent)
     local current = VibrationTool.Apply(ent, settings)
@@ -54,9 +56,10 @@ function TOOL:RightClick(trace)
 end
 
 function TOOL.BuildCPanel(panel)
-    panel:Help("左键附加或更新，右键移除。冻结的物体需要先解冻。")
-    panel:NumSlider("震动强度", "vibration_strength", 0, 2000, 0)
-    panel:NumSlider("频率 (次/秒)", "vibration_frequency", 1, 30, 0)
-    panel:NumSlider("旋转强度", "vibration_rotation", 0, 500, 0)
-    panel:NumSlider("垂直方向比例", "vibration_vertical", 0, 2, 2)
+    panel:Help("左键附加或更新，右键移除。物理枪抓起会解除位置固定。")
+    panel:CheckBox("固定震动（自动解冻）", "vibration_fixed")
+    panel:NumSlider("震动强度", "vibration_strength", 0, 10000, 0)
+    panel:NumSlider("频率 (次/秒)", "vibration_frequency", 1, 100, 0)
+    panel:NumSlider("旋转强度", "vibration_rotation", 0, 3000, 0)
+    panel:NumSlider("垂直方向比例", "vibration_vertical", 0, 10, 2)
 end
